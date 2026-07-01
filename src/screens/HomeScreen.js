@@ -1,16 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, FlatList, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/api';
+import { GestoesContext, AuthContext } from '../../App';
 
 export default function HomeScreen({ navigation }) {
-  const [gestoes, setGestoes] = useState([]);
+  // Usa o Context global em vez de estado local, para que a tela de
+  // Perfil (e qualquer outra tela) também enxergue as gestões carregadas.
+  const { gestoes, setGestoes } = useContext(GestoesContext);
+  const { usuario } = useContext(AuthContext);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const carregarGestoes = async () => {
+    if (!usuario) return;
     try {
-      const dados = await apiService.listarGestoes();
+      const dados = await apiService.listarGestoes(usuario.id);
       setGestoes(dados);
     } catch (err) {
       Alert.alert("Erro", "Não foi possível carregar as gestões do servidor.");
@@ -25,7 +30,7 @@ export default function HomeScreen({ navigation }) {
       carregarGestoes();
     });
     return unsubscribe;
-  }, [navigation]);
+  }, [navigation, usuario]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -52,7 +57,7 @@ export default function HomeScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Bolso Seguro</Text>
-        <Text style={styles.subtitle}>Visão Geral (Modo Teste)</Text>
+        <Text style={styles.subtitle}>Visão Geral</Text>
       </View>
 
       <View style={styles.content}>

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, FlatList, TextInput, Alert, ActivityIndicator, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/api';
+import { AuthContext } from '../../App';
 
 export default function DetalheGestaoScreen({ route, navigation }) {
   const { idGestao } = route.params; // Pega o ID da gestão clicada na Home
+  const { usuario } = useContext(AuthContext);
   const [gestao, setGestao] = useState(null);
   const [loading, setLoading] = useState(true);
   
@@ -17,7 +19,7 @@ export default function DetalheGestaoScreen({ route, navigation }) {
   // Busca as informações completas da gestão do banco
   const carregarDadosGestao = async () => {
     try {
-      const dados = await apiService.buscarDetalheGestao(idGestao);
+      const dados = await apiService.buscarDetalheGestao(idGestao, usuario.id);
       setGestao(dados);
     } catch (err) {
       Alert.alert("Erro", "Não foi possível recuperar os detalhes desta gestão.");

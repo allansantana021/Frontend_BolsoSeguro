@@ -1,20 +1,33 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Alert } from 'react-native';
+import React, { useState, useContext } from 'react';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { apiService } from '../services/api';
+import { AuthContext } from '../../App';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const { setUsuario } = useContext(AuthContext);
 
-  const fazerLogin = () => {
-    // Validação simples apenas para o fluxo funcionar
+  const fazerLogin = async () => {
     if (email.trim() === '' || senha.trim() === '') {
       Alert.alert("Erro", "Por favor, preencha todos os campos.");
       return;
     }
 
-    // CORREÇÃO CRUCIAL: Navega para o painel de abas (MainTab) e elimina o erro de "Home" não encontrada
-    navigation.navigate('MainTab');
+    setCarregando(true);
+    try {
+      // Confere de verdade contra o banco de dados (POST /api/usuario/login).
+      // Só quem já se cadastrou consegue entrar.
+      const usuarioLogado = await apiService.login(email.trim(), senha);
+      setUsuario(usuarioLogado);
+      navigation.reset({ index: 0, routes: [{ name: 'MainTab' }] });
+    } catch (err) {
+      Alert.alert("Não foi possível entrar", err.message || "E-mail ou senha inválidos.");
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -37,6 +50,7 @@ export default function LoginScreen({ navigation }) {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!carregando}
             />
           </View>
 
@@ -49,16 +63,22 @@ export default function LoginScreen({ navigation }) {
               secureTextEntry
               value={senha}
               onChangeText={setSenha}
+              editable={!carregando}
             />
           </View>
 
-          <TouchableOpacity style={styles.btnLogin} onPress={fazerLogin}>
-            <Text style={styles.btnLoginText}>Entrar</Text>
+          <TouchableOpacity style={styles.btnLogin} onPress={fazerLogin} disabled={carregando}>
+            {carregando ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.btnLoginText}>Entrar</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity 
             style={styles.btnCadastro} 
             onPress={() => navigation.navigate('Cadastro')}
+            disabled={carregando}
           >
             <Text style={styles.btnCadastroText}>Não tem uma conta? Cadastre-se</Text>
           </TouchableOpacity>

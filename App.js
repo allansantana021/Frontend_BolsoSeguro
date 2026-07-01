@@ -4,7 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
-import LoginScreen from './src/screens/LoginScreen'; // Esta tela é a nossa Intro agora
+import LoginScreen from './src/screens/LoginScreen';
+import CadastroScreen from './src/screens/CadastroScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import GestaoScreen from './src/screens/GestaoScreen';
 import DetalheGestaoScreen from './src/screens/DetalheGestaoScreen';
@@ -18,6 +19,19 @@ export function GestoesProvider({ children }) {
     <GestoesContext.Provider value={{ gestoes, setGestoes }}>
       {children}
     </GestoesContext.Provider>
+  );
+}
+
+// Guarda o usuário autenticado (vindo de verdade do banco, via /api/usuario/login).
+// Enquanto "usuario" for null, o app considera que ninguém está logado.
+export const AuthContext = createContext();
+
+export function AuthProvider({ children }) {
+  const [usuario, setUsuario] = useState(null);
+  return (
+    <AuthContext.Provider value={{ usuario, setUsuario }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 
@@ -77,16 +91,19 @@ function TabNavigator() {
 
 export default function App() {
   return (
-    <GestoesProvider>
-      <NavigationContainer>
-        {/* Configurado para iniciar no "Login" (Intro Animada). 
-          Logo em seguida ela redirecionará para o "MainTab" (Abas/Home).
-        */}
-        <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="MainTab" component={TabNavigator} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </GestoesProvider>
+    <AuthProvider>
+      <GestoesProvider>
+        <NavigationContainer>
+          {/* O app sempre começa no Login. Só é possível chegar no MainTab
+              depois de um login válido (checado de verdade contra o banco
+              via /api/usuario/login) ou de um cadastro bem-sucedido. */}
+          <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="Cadastro" component={CadastroScreen} />
+            <Stack.Screen name="MainTab" component={TabNavigator} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </GestoesProvider>
+    </AuthProvider>
   );
 }

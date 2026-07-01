@@ -1,21 +1,35 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { apiService } from '../services/api';
 
 export default function CadastroScreen({ navigation }) {
   const [nome, setNome] = useState('');
+  const [cpf, setCpf] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
 
-  const criarConta = () => {
-    if (nome.trim() === '' || email.trim() === '' || senha.trim() === '') {
+  const criarConta = async () => {
+    if (nome.trim() === '' || cpf.trim() === '' || email.trim() === '' || senha.trim() === '') {
       Alert.alert("Erro", "Preencha todos os campos para criar a sua conta.");
       return;
     }
 
-    Alert.alert("Sucesso!", "Sua conta foi criada.", [
-      { text: "OK", onPress: () => navigation.navigate('MainTab') } // Entra direto nas abas do app com segurança
-    ]);
+    setCarregando(true);
+    try {
+      // Cria o usuário de verdade no banco (POST /api/usuario/criar).
+      await apiService.cadastrar(nome.trim(), cpf.trim(), email.trim(), senha);
+      Alert.alert(
+        "Conta criada!",
+        "Sua conta foi cadastrada com sucesso. Agora faça login para entrar.",
+        [{ text: "OK", onPress: () => navigation.navigate('Login') }]
+      );
+    } catch (err) {
+      Alert.alert("Erro ao cadastrar", err.message || "Não foi possível criar a conta.");
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -39,6 +53,20 @@ export default function CadastroScreen({ navigation }) {
               placeholderTextColor="#6c757d"
               value={nome}
               onChangeText={setNome}
+              editable={!carregando}
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Ionicons name="card-outline" size={20} color="#6c757d" style={styles.inputIcon} />
+            <TextInput 
+              style={styles.input} 
+              placeholder="CPF" 
+              placeholderTextColor="#6c757d"
+              value={cpf}
+              onChangeText={setCpf}
+              keyboardType="numeric"
+              editable={!carregando}
             />
           </View>
 
@@ -52,6 +80,7 @@ export default function CadastroScreen({ navigation }) {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!carregando}
             />
           </View>
 
@@ -64,11 +93,16 @@ export default function CadastroScreen({ navigation }) {
               secureTextEntry
               value={senha}
               onChangeText={setSenha}
+              editable={!carregando}
             />
           </View>
 
-          <TouchableOpacity style={styles.btnSalvar} onPress={criarConta}>
-            <Text style={styles.btnSalvarText}>Cadastrar</Text>
+          <TouchableOpacity style={styles.btnSalvar} onPress={criarConta} disabled={carregando}>
+            {carregando ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.btnSalvarText}>Cadastrar</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>

@@ -1,11 +1,14 @@
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { GestoesContext } from '../../App'; // Importa a memória central do app
+import { useNavigation } from '@react-navigation/native';
+import { GestoesContext, AuthContext } from '../../App'; // Importa a memória central do app
 
 export default function PerfilScreen() {
   // Puxa a lista de gestões em tempo real
-  const { gestoes } = useContext(GestoesContext);
+  const { gestoes, setGestoes } = useContext(GestoesContext);
+  const { usuario, setUsuario } = useContext(AuthContext);
+  const navigation = useNavigation();
 
   // LÓGICA DAS ESTATÍSTICAS:
   // Total de gestões é simplesmente o tamanho da lista
@@ -17,6 +20,21 @@ export default function PerfilScreen() {
     return saldoNum > 0;
   }).length;
 
+  const sair = () => {
+    Alert.alert("Sair", "Deseja realmente sair da sua conta?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Sair",
+        style: "destructive",
+        onPress: () => {
+          setUsuario(null);
+          setGestoes([]);
+          navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+        }
+      }
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.tituloPagina}>Perfil</Text>
@@ -27,8 +45,8 @@ export default function PerfilScreen() {
           <Ionicons name="person-circle" size={65} color="#cbd5e1" />
         </View>
         <View style={styles.usuarioInfo}>
-          <Text style={styles.nomeUsuario}>Usuário</Text>
-          <Text style={styles.subtextoUsuario}>Bolso Seguro</Text>
+          <Text style={styles.nomeUsuario}>{usuario?.nome || 'Usuário'}</Text>
+          <Text style={styles.subtextoUsuario}>{usuario?.email || 'Bolso Seguro'}</Text>
         </View>
       </View>
 
@@ -62,6 +80,13 @@ export default function PerfilScreen() {
         <TouchableOpacity style={styles.botaoMenu}>
           <Ionicons name="information-circle-outline" size={22} color="#6c757d" style={styles.iconMenu} />
           <Text style={styles.textoMenu}>Sobre o App</Text>
+        </TouchableOpacity>
+
+        <View style={styles.divisor} />
+
+        <TouchableOpacity style={styles.botaoMenu} onPress={sair}>
+          <Ionicons name="log-out-outline" size={22} color="#e63946" style={styles.iconMenu} />
+          <Text style={[styles.textoMenu, { color: '#e63946' }]}>Sair da Conta</Text>
         </TouchableOpacity>
       </View>
 

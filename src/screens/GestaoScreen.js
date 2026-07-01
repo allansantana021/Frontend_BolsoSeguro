@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { apiService } from '../services/api';
+import { AuthContext } from '../../App';
 
 export default function GestaoScreen({ navigation, route }) {
   const { idGestao } = route.params || {}; 
   const [nome, setNome] = useState('');
   const [valor, setValor] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const { usuario } = useContext(AuthContext);
 
   const salvarFormulario = async () => {
     if (nome.trim() === '' || valor.trim() === '') {
@@ -17,8 +19,8 @@ export default function GestaoScreen({ navigation, route }) {
 
     setSalvando(true);
     try {
-      // Cria a gestão usando o serviço (que já tem o ID 1 embutido)
-      await apiService.criarGestao(nome, valor);
+      // Cria a gestão vinculada ao usuário realmente logado
+      await apiService.criarGestao(nome, valor, usuario.id);
       Alert.alert("Sucesso", "Nova gestão adicionada com sucesso!");
       navigation.goBack();
     } catch (err) {
